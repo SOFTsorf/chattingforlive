@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CFL - ChattingForLive</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <style>
+        /* --- DESIGN (EDEL & BLUR) --- */
+        body {
+            margin: 0;
+            background: radial-gradient(circle, #1a1a2e, #16213e, #0f3460);
+            background-attachment: fixed;
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+        }
+
+        #app-container {
+            width: 90%;
+            max-width: 600px;
+            margin-top: 50px;
+            padding: 20px;
+        }
+
+        #chat-feed {
+            height: 400px;
+            overflow-y: auto;
+            margin: 20px 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .post {
+            padding: 15px;
+            border-left: 4px solid #00d2ff;
+        }
+
+        input, button {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px;
+            border-radius: 10px;
+            color: white;
+            outline: none;
+        }
+
+        button {
+            background: #00d2ff;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .censored { filter: blur(8px); opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+<div id="app-container" class="glass-card">
+    <h1>CFL - ChattingForLive</h1>
+
+    <div id="login-section">
+        <input type="text" id="username-input" placeholder="Wähle deinen Namen...">
+        <button onclick="setupUser()">Beitreten</button>
+    </div>
+
+    <div id="main-section" style="display: none;">
+        <p id="welcome-msg"></p>
+        <div id="chat-feed"></div>
+        <div style="display: flex; gap: 10px;">
+            <input type="text" id="msg-input" style="flex: 1;" placeholder="Schreib etwas...">
+            <button onclick="sendPost()">Posten</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- FIREBASE CONFIG ---
+    const firebaseConfig = {
+        apiKey: "AIzaSyDpQGpwqr4KStEdsdbNzJ3Qv84iK_A_7d8",
+        authDomain: "cfl-chattingforlive.firebaseapp.com",
+        projectId: "cfl-chattingforlive",
+        storageBucket: "cfl-chattingforlive.firebasestorage.app",
+        messagingSenderId: "779931948635",
+        appId: "1:779931948635:web:fccac7305ed560b5ba117e"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // --- LOGIK ---
+    const badWords = ["schlecht", "doof", "gewalt"]; // Deine Zensur-Liste
+
+    async function setupUser() {
+        const name = document.getElementById('username-input').value.trim();
+        if(!name) return alert("Name fehlt!");
+
+        // Prüfen ob Name existiert
+        const snap = await db.collection("users").where("username", "==", name).get();
+        if(!snap.empty) return alert("Name vergeben!");
+
+        await db.collection("users").add({ username: name, changes: 0 });
+        localStorage.setItem('cfl_user', name);
+        showChat(name);
+    }
+
+    function showChat(name) {
+        document.getElementById('login-section').style.display = 'none';
+        document.getElementById('main-section').style.display = 'block';
+        document.getElementById('welcome-msg').innerText = "Hallo, " + name + "!";
+        loadPosts();
+    }
+
+    async function sendPost() {
+        const text = document.getElementById('msg-input').value;
+        const user = localStorage.getItem('cfl_user');
+        
+        // Zensur
+        let safeText = text;
+        badWords.forEach(w => { safeText = safeText.replace(new RegExp(w, "gi"), "***"); });
+
+        await db.collection("posts").add({
+            author: user,
+            content: safeText,
+            likes: 0,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        document.getElementById('msg-input').value = "";
+    }
+
+    function loadPosts() {
+        db.collection("posts").orderBy("timestamp", "desc").onSnapshot(snap => {
+            const feed = document.getElementById('chat-feed');
+            feed.innerHTML = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                feed.innerHTML += `
+                    <div class="glass-card post">
+                        <small>@${p.author}</small>
+                        <p>${p.content}</p>
+                    </div>
+                `;
+            });
+        });
+    }
+
+    // Auto-Login
+    const savedUser = localStorage.getItem('cfl_user');
+    if(savedUser) showChat(savedUser);
+
+</script>
+
+</body>
+</html>
