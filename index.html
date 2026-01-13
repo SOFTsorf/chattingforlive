@@ -8,163 +8,491 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
 
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
     <style>
-        /* --- DESIGN (EDEL & BLUR) --- */
+        /* --- DESIGN: WhatsApp im Glass-Look --- */
+        :root {
+            --wa-green: #00a884;
+            --wa-dark: #111b21;
+            --wa-panel: rgba(32, 44, 51, 0.7); /* Mit Transparenz */
+            --glass-border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
         body {
             margin: 0;
-            background: radial-gradient(circle, #1a1a2e, #16213e, #0f3460);
-            background-attachment: fixed;
-            color: white;
-            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364); /* Edel Hintergrund */
+            color: #e9edef;
+            font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+            height: 100vh;
+            overflow: hidden;
             display: flex;
             justify-content: center;
-            min-height: 100vh;
+            align-items: center;
         }
 
-        .glass-card {
-            background: rgba(255, 255, 255, 0.05);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 20px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
-        }
-
+        /* Haupt-Container (App Fenster) */
         #app-container {
-            width: 90%;
-            max-width: 600px;
-            margin-top: 50px;
-            padding: 20px;
+            display: flex;
+            width: 95%;
+            height: 90vh;
+            background: rgba(17, 27, 33, 0.6); /* Glass Dark */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            overflow: hidden;
         }
 
-        #chat-feed {
-            height: 400px;
-            overflow-y: auto;
-            margin: 20px 0;
-            padding: 10px;
+        /* --- LINKE SEITE (Sidebar) --- */
+        .sidebar {
+            width: 350px;
+            border-right: var(--glass-border);
             display: flex;
             flex-direction: column;
-            gap: 15px;
+            background: rgba(0, 0, 0, 0.2);
         }
 
-        .post {
+        .header {
             padding: 15px;
-            border-left: 4px solid #00d2ff;
+            background: rgba(32, 44, 51, 0.8);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
         }
 
-        input, button {
-            background: rgba(255, 255, 255, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 12px;
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid var(--wa-green);
+        }
+
+        .nav-tabs {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.1);
+        }
+
+        .nav-tab {
+            cursor: pointer;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            color: #8696a0;
+        }
+        .nav-tab.active { color: var(--wa-green); background: rgba(0, 168, 132, 0.1); }
+
+        .chat-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .chat-item {
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .chat-item:hover { background: rgba(255,255,255,0.05); }
+
+        /* --- RECHTE SEITE (Chat) --- */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(0, 0, 0, 0.2); /* Chat Hintergrund */
+            position: relative;
+        }
+
+        .chat-header {
+            padding: 10px 20px;
+            background: rgba(32, 44, 51, 0.9);
+            border-bottom: var(--glass-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 60px;
+        }
+
+        .messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            max-width: 60%;
+            padding: 8px 12px;
             border-radius: 10px;
+            font-size: 14px;
+            line-height: 1.4;
+            position: relative;
+            animation: fadeIn 0.3s;
+        }
+        .msg-in { background: #202c33; align-self: flex-start; border-top-left-radius: 0; }
+        .msg-out { background: #005c4b; align-self: flex-end; border-top-right-radius: 0; }
+        .msg-admin { background: #ff4b2b; align-self: center; text-align: center; }
+
+        .input-area {
+            padding: 15px;
+            background: rgba(32, 44, 51, 0.9);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border-radius: 25px;
+            border: none;
+            background: #2a3942;
             color: white;
             outline: none;
         }
 
-        button {
-            background: #00d2ff;
-            cursor: pointer;
-            font-weight: bold;
+        /* --- LOGIN & MODALS --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000;
+        }
+        .glass-panel {
+            background: rgba(30, 40, 50, 0.8);
+            backdrop-filter: blur(20px);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 400px;
+            width: 90%;
         }
 
-        .censored { filter: blur(8px); opacity: 0.5; }
+        button {
+            background: var(--wa-green); border: none; padding: 10px 20px;
+            border-radius: 5px; color: white; cursor: pointer; margin-top: 10px;
+        }
+
+        .hidden { display: none !important; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; } }
     </style>
 </head>
 <body>
 
-<div id="app-container" class="glass-card">
-    <h1>CFL - ChattingForLive</h1>
-
-    <div id="login-section">
-        <input type="text" id="username-input" placeholder="Wähle deinen Namen...">
-        <button onclick="setupUser()">Beitreten</button>
-    </div>
-
-    <div id="main-section" style="display: none;">
-        <p id="welcome-msg"></p>
-        <div id="chat-feed"></div>
-        <div style="display: flex; gap: 10px;">
-            <input type="text" id="msg-input" style="flex: 1;" placeholder="Schreib etwas...">
-            <button onclick="sendPost()">Posten</button>
+    <div id="login-modal" class="modal">
+        <div class="glass-panel">
+            <h1 style="color: var(--wa-green);">CFL</h1>
+            <p>Bitte wähle einen Benutzernamen</p>
+            <input type="text" id="login-input" placeholder="Name..." style="width: 80%; margin-bottom: 10px;">
+            <br>
+            <button onclick="registerUser()">Starten</button>
         </div>
     </div>
-</div>
 
-<script>
-    // --- FIREBASE CONFIG ---
-    const firebaseConfig = {
-        apiKey: "AIzaSyDpQGpwqr4KStEdsdbNzJ3Qv84iK_A_7d8",
-        authDomain: "cfl-chattingforlive.firebaseapp.com",
-        projectId: "cfl-chattingforlive",
-        storageBucket: "cfl-chattingforlive.firebasestorage.app",
-        messagingSenderId: "779931948635",
-        appId: "1:779931948635:web:fccac7305ed560b5ba117e"
-    };
+    <div id="admin-modal" class="modal hidden">
+        <div class="glass-panel">
+            <h2>🛡️ Admin Panel</h2>
+            <p>Benutzer verwalten & Bannen</p>
+            <div id="admin-user-list" style="max-height: 200px; overflow-y: auto; text-align: left;"></div>
+            <button onclick="closeAdmin()">Schließen</button>
+        </div>
+    </div>
 
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.firestore();
-
-    // --- LOGIK ---
-    const badWords = ["schlecht", "doof", "gewalt"]; // Deine Zensur-Liste
-
-    async function setupUser() {
-        const name = document.getElementById('username-input').value.trim();
-        if(!name) return alert("Name fehlt!");
-
-        // Prüfen ob Name existiert
-        const snap = await db.collection("users").where("username", "==", name).get();
-        if(!snap.empty) return alert("Name vergeben!");
-
-        await db.collection("users").add({ username: name, changes: 0 });
-        localStorage.setItem('cfl_user', name);
-        showChat(name);
-    }
-
-    function showChat(name) {
-        document.getElementById('login-section').style.display = 'none';
-        document.getElementById('main-section').style.display = 'block';
-        document.getElementById('welcome-msg').innerText = "Hallo, " + name + "!";
-        loadPosts();
-    }
-
-    async function sendPost() {
-        const text = document.getElementById('msg-input').value;
-        const user = localStorage.getItem('cfl_user');
+    <div id="app-container" class="hidden">
         
-        // Zensur
-        let safeText = text;
-        badWords.forEach(w => { safeText = safeText.replace(new RegExp(w, "gi"), "***"); });
+        <div class="sidebar">
+            <div class="header">
+                <div onclick="adminCheck()" style="cursor: pointer; font-weight: bold; font-size: 1.2em;">
+                    <i class="fas fa-comments" style="color: var(--wa-green);"></i> CFL
+                </div>
+                <div style="display: flex; gap: 15px;">
+                    <i class="fas fa-circle-notch" onclick="showStatus()" title="Status"></i>
+                    <i class="fas fa-ellipsis-v" title="Einstellungen"></i>
+                </div>
+            </div>
 
-        await db.collection("posts").add({
-            author: user,
-            content: safeText,
-            likes: 0,
-            timestamp: firebase.firestore.FieldValue.serverTimestamp()
-        });
-        document.getElementById('msg-input').value = "";
-    }
+            <div class="nav-tabs">
+                <div class="nav-tab active" onclick="switchTab('chats')">Chats</div>
+                <div class="nav-tab" onclick="switchTab('status')">Status</div>
+                <div class="nav-tab" onclick="alert('Anruf-Funktion kommt im nächsten Update!')">Anrufe</div>
+            </div>
 
-    function loadPosts() {
-        db.collection("posts").orderBy("timestamp", "desc").onSnapshot(snap => {
-            const feed = document.getElementById('chat-feed');
-            feed.innerHTML = "";
+            <div class="chat-list" id="contact-list">
+                <div class="chat-item" onclick="selectChat('global')">
+                    <div class="user-avatar" style="background: var(--wa-green); display:flex; justify-content:center; align-items:center;">🌐</div>
+                    <div>
+                        <div style="font-weight: bold;">Globaler Chat</div>
+                        <div style="font-size: 0.8em; opacity: 0.7;">Alle Benutzer hier</div>
+                    </div>
+                </div>
+                </div>
+        </div>
+
+        <div class="chat-area" id="chat-view">
+            <div class="chat-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="https://via.placeholder.com/40" class="user-avatar" id="current-chat-img">
+                    <span id="current-chat-name" style="font-weight: bold;">Globaler Chat</span>
+                </div>
+                <div>
+                    <i class="fas fa-phone" style="margin-right: 15px; cursor: pointer;" onclick="alert('Rufe an...')"></i>
+                    <i class="fas fa-video" style="margin-right: 15px; cursor: pointer;" onclick="alert('Video startet...')"></i>
+                    <i class="fas fa-ban" style="color: #ff4b2b; cursor: pointer;" title="Melden/Blockieren" onclick="reportUser()"></i>
+                </div>
+            </div>
+
+            <div class="messages" id="message-feed"></div>
+
+            <div class="input-area">
+                <i class="fas fa-plus" style="cursor: pointer;" onclick="document.getElementById('file-upload').click()"></i>
+                <input type="file" id="file-upload" class="hidden" onchange="uploadImage()">
+                <input type="text" id="msg-input" placeholder="Nachricht schreiben...">
+                <i class="fas fa-microphone" style="cursor: pointer;"></i>
+                <button onclick="sendMessage()" style="margin: 0; padding: 10px 15px; border-radius: 50%;"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- KONFIGURATION (HIER EINFÜGEN) ---
+        const firebaseConfig = {
+            apiKey: "DEIN_API_KEY_HIER_EINFUEGEN",
+            authDomain: "cfl-chattingforlive.firebaseapp.com",
+            projectId: "cfl-chattingforlive",
+            storageBucket: "cfl-chattingforlive.firebasestorage.app",
+            messagingSenderId: "DEINE_ID",
+            appId: "DEINE_ID"
+        };
+
+        // Init
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // Globale Variablen
+        let currentUser = localStorage.getItem('cfl_user');
+        let currentChatId = 'global'; // Startet im globalen Chat
+        let isGlobal = true;
+
+        // --- 1. SETUP & LOGIN ---
+        if(currentUser) {
+            document.getElementById('login-modal').classList.add('hidden');
+            document.getElementById('app-container').classList.remove('hidden');
+            loadContacts();
+            loadMessages('global');
+        }
+
+        async function registerUser() {
+            const name = document.getElementById('login-input').value.trim();
+            if(!name) return;
+
+            // Check ob Name existiert
+            const snap = await db.collection("users").where("username", "==", name).get();
+            if(!snap.empty) return alert("Name vergeben!");
+
+            // User anlegen
+            await db.collection("users").add({
+                username: name,
+                status: "Hey, ich nutze CFL!",
+                avatar: "https://via.placeholder.com/40",
+                banned: false
+            });
+
+            localStorage.setItem('cfl_user', name);
+            location.reload();
+        }
+
+        // --- 2. ADMIN TRICK ("Browny") ---
+        function adminCheck() {
+            const pw = prompt("Admin Passwort eingeben:");
+            if(pw === "Browny") {
+                document.getElementById('admin-modal').classList.remove('hidden');
+                loadAdminUsers();
+            } else if (pw !== null) {
+                alert("Falsches Passwort!");
+            }
+        }
+
+        function closeAdmin() {
+            document.getElementById('admin-modal').classList.add('hidden');
+        }
+
+        async function loadAdminUsers() {
+            const list = document.getElementById('admin-user-list');
+            list.innerHTML = "Lade User...";
+            const snap = await db.collection("users").get();
+            list.innerHTML = "";
             snap.forEach(doc => {
-                const p = doc.data();
-                feed.innerHTML += `
-                    <div class="glass-card post">
-                        <small>@${p.author}</small>
-                        <p>${p.content}</p>
+                const u = doc.data();
+                list.innerHTML += `
+                    <div style="padding: 10px; border-bottom: 1px solid #555; display:flex; justify-content:space-between;">
+                        <span>${u.username} ${u.banned ? '(GEBANNT)' : ''}</span>
+                        <button style="padding: 2px 10px; font-size: 0.8em; background: #ff4b2b;" onclick="banUser('${doc.id}')">Ban</button>
                     </div>
                 `;
             });
-        });
-    }
+        }
 
-    // Auto-Login
-    const savedUser = localStorage.getItem('cfl_user');
-    if(savedUser) showChat(savedUser);
+        async function banUser(id) {
+            await db.collection("users").doc(id).update({ banned: true });
+            alert("User gebannt!");
+            loadAdminUsers();
+        }
 
-</script>
+        // --- 3. CHAT LOGIK ---
+        function selectChat(target) {
+            currentChatId = target;
+            isGlobal = (target === 'global');
+            document.getElementById('current-chat-name').innerText = isGlobal ? "Globaler Chat" : target;
+            loadMessages(currentChatId);
+        }
 
+        function loadContacts() {
+            // Lädt alle User außer dich selbst für die Sidebar
+            db.collection("users").onSnapshot(snap => {
+                const list = document.getElementById('contact-list');
+                // Behalte den Global Chat Header
+                let html = `
+                <div class="chat-item" onclick="selectChat('global')">
+                    <div class="user-avatar" style="background: var(--wa-green); display:flex; justify-content:center; align-items:center;">🌐</div>
+                    <div><strong>Globaler Chat</strong><br><small>Öffentlich</small></div>
+                </div>`;
+                
+                snap.forEach(doc => {
+                    const u = doc.data();
+                    if(u.username !== currentUser && !u.banned) {
+                        html += `
+                        <div class="chat-item" onclick="selectChat('${u.username}')">
+                            <img src="${u.avatar}" class="user-avatar">
+                            <div>
+                                <div style="font-weight: bold;">${u.username}</div>
+                                <div style="font-size: 0.8em; opacity: 0.7;">${u.status}</div>
+                            </div>
+                        </div>`;
+                    }
+                });
+                list.innerHTML = html;
+            });
+        }
+
+        function loadMessages(chatId) {
+            const feed = document.getElementById('message-feed');
+            feed.innerHTML = '<div style="text-align:center; padding:20px;">Lade Nachrichten...</div>';
+            
+            let query;
+            if(chatId === 'global') {
+                query = db.collection("messages_global").orderBy("timestamp", "asc");
+            } else {
+                // Privatchat Trick: ID generieren (Alphabetisch sortieren damit UserA->UserB gleich ist wie UserB->UserA)
+                const participants = [currentUser, chatId].sort().join("_");
+                query = db.collection("messages_private").doc(participants).collection("chats").orderBy("timestamp", "asc");
+            }
+
+            query.onSnapshot(snap => {
+                feed.innerHTML = "";
+                snap.forEach(doc => {
+                    const msg = doc.data();
+                    // Zensur Filter (einfach)
+                    if(msg.hidden) return; 
+
+                    const isMe = msg.author === currentUser;
+                    const typeClass = isMe ? 'msg-out' : 'msg-in';
+                    
+                    // Bild oder Text?
+                    let content = msg.image ? `<img src="${msg.image}" style="max-width:100%; border-radius:10px;">` : msg.text;
+
+                    feed.innerHTML += `
+                        <div class="message ${typeClass}">
+                            <small style="color: var(--wa-green); font-weight:bold;">${msg.author}</small><br>
+                            ${content}
+                            <div style="font-size:0.6em; text-align:right; opacity:0.6;">${new Date(msg.timestamp).toLocaleTimeString()}</div>
+                        </div>
+                    `;
+                });
+                feed.scrollTop = feed.scrollHeight; // Auto scroll nach unten
+            });
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            const msgData = {
+                author: currentUser,
+                text: text,
+                timestamp: Date.now(),
+                image: null,
+                hidden: false
+            };
+
+            if(currentChatId === 'global') {
+                await db.collection("messages_global").add(msgData);
+            } else {
+                const participants = [currentUser, currentChatId].sort().join("_");
+                await db.collection("messages_private").doc(participants).collection("chats").add(msgData);
+            }
+            input.value = "";
+        }
+
+        // --- 4. EXTRAS: BILDER & MELDEN ---
+        function uploadImage() {
+            const file = document.getElementById('file-upload').files[0];
+            const reader = new FileReader();
+            
+            reader.onloadend = async function() {
+                // Bild als Text (Base64) senden
+                const msgData = {
+                    author: currentUser,
+                    text: "",
+                    image: reader.result, // Das Bild-Daten-Objekt
+                    timestamp: Date.now()
+                };
+
+                if(currentChatId === 'global') {
+                    await db.collection("messages_global").add(msgData);
+                } else {
+                    const participants = [currentUser, currentChatId].sort().join("_");
+                    await db.collection("messages_private").doc(participants).collection("chats").add(msgData);
+                }
+            }
+            if(file) reader.readAsDataURL(file);
+        }
+
+        function reportUser() {
+            if(currentChatId === 'global') return alert("Bitte User im Privatchat melden!");
+            const reason = prompt("Warum meldest du " + currentChatId + "?");
+            if(reason) {
+                db.collection("reports").add({
+                    reportedUser: currentChatId,
+                    byUser: currentUser,
+                    reason: reason,
+                    time: Date.now()
+                });
+                alert("Nutzer wurde dem Admin (Dir) gemeldet.");
+            }
+        }
+
+        function showStatus() {
+            const newStatus = prompt("Neuer Status:", "Hey, ich nutze CFL!");
+            // Status in DB updaten (Code hier vereinfacht, müsste User-ID suchen)
+            alert("Status Funktion ist in Arbeit!");
+        }
+
+    </script>
+    <div style="position:fixed; bottom:5px; width:100%; text-align:center; font-size:10px; opacity:0.3;">(c) 2026 - by Patrick Roth</div>
 </body>
 </html>
